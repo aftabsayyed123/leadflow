@@ -1,0 +1,9 @@
+[
+  {"id": "brightcart", "name": "Brightcart", "domain": "brightcart.in", "industry": "E-commerce", "employees": 60, "country": "India"},
+  {"id": "pixelmint", "name": "Pixelmint Agency", "domain": "pixelmint.agency", "industry": "Marketing agency", "employees": 15, "country": "India"},
+  {"id": "swiftlogix", "name": "SwiftLogix", "domain": "swiftlogix.com", "industry": "Logistics", "employees": 300, "country": "India"},
+  {"id": "greenleaf-dental", "name": "Greenleaf Dental", "domain": "greenleafdental.co.uk", "industry": "Healthcare", "employees": 8, "country": "United Kingdom"},
+  {"id": "spicetrail", "name": "Spicetrail Foods", "domain": "spicetrailfoods.com", "industry": "Food and beverage", "employees": 25, "country": "India"},
+  {"id": "northwind-retail", "name": "Northwind Retail", "domain": "northwindretail.com", "industry": "Retail", "employees": 120, "country": "United States"},
+  {"id": "brightpath-edu", "name": "Brightpath Education", "domain": "brightpath.edu.in", "industry": "Education", "employees": 45, "country": "India"}
+]
