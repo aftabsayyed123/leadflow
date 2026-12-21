@@ -10,6 +10,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi import Path as PathParam
+from fastapi.responses import RedirectResponse
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel, Field
@@ -21,7 +22,7 @@ from pipeline import build_graph, run_lead
 from store import LeadStore
 from usage import start_request_usage
 
-VERSION = "3.1.0"
+VERSION = "3.1.1"
 setup_logging(os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("leadflow.api")
 LEAD_ID_PATTERN = r"^[a-f0-9-]{36}$"
@@ -53,7 +54,9 @@ async def lifespan(app: FastAPI):
     conn.close()
 
 
-app = FastAPI(title="LeadFlow", version=VERSION, lifespan=lifespan)
+# Behind Caddy at /leadflow/ the prefix is stripped; root_path makes /docs load the right openapi.json
+ROOT_PATH = os.getenv("ROOT_PATH", "")
+app = FastAPI(title="LeadFlow", version=VERSION, lifespan=lifespan, root_path=ROOT_PATH)
 
 
 @app.middleware("http")
@@ -96,6 +99,11 @@ def summary(lead_id: str, result: dict, status: str) -> dict:
         "crm": result.get("crm"),
         "path": result.get("trace", []),
     }
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse(f"{ROOT_PATH}/docs")
 
 
 @app.get("/health")

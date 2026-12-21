@@ -89,6 +89,18 @@ uvicorn main:app --reload   # API on http://127.0.0.1:8000/docs
 | `usage.py`, `logging_setup.py` | Token/cost tracking and JSON logging |
 | `data/companies.json` | Sample company database (fictional companies) |
 
+## Deploying next to SupportPilot (one EC2 server)
+
+LeadFlow runs as a second Docker project on the SupportPilot server. It has no public port: it joins
+SupportPilot's Docker network as `leadflow-api`, and SupportPilot's Caddy serves it with HTTPS at `/leadflow/`.
+
+```bash
+git clone https://github.com/aftabsayyed123/leadflow ~/leadflow && cd ~/leadflow
+cp .env.example .env && chmod 600 .env          # OPENAI_API_KEY, LEADFLOW_API_KEY, LLM_MODE=openai
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+curl https://<host>/leadflow/health
+```
+
 ## n8n → Zoho CRM
 
 Create an n8n workflow: **Webhook** (POST, Header Auth on `X-Webhook-Secret`) → **Switch** on `stage` →

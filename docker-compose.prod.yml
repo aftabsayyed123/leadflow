@@ -1,0 +1,24 @@
+# Production override, used on the same EC2 server as SupportPilot:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# No public port: SupportPilot's Caddy reaches this container as "leadflow-api" over the shared network
+# and serves it at https://<host>/leadflow/ with HTTPS.
+services:
+  api:
+    ports: !reset []
+    environment:
+      ROOT_PATH: /leadflow
+    mem_limit: 400m          # small server (1 GB): keep room for SupportPilot and Qdrant
+    networks:
+      default: {}
+      supportpilot:
+        aliases: [leadflow-api]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  supportpilot:
+    external: true
+    name: supportpilot_default
