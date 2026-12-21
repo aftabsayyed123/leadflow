@@ -1,19 +1,15 @@
 import json
-import os
 from typing import Literal
 
-from dotenv import load_dotenv
-from openai import OpenAI
 from pydantic import BaseModel, Field, ValidationError
 
+from fake_llm import fake_agent_reply
+from llm import MODEL, get_client, llm_mode
 from models import LeadInput
 from research_tools import TOOLS, get_company, lookup_company_by_domain, search_companies
 from scoring import FREE_EMAIL_DOMAINS
 from usage import log_usage
 
-load_dotenv()
-client = OpenAI()
-MODEL = os.getenv("MODEL", "gpt-4o-mini")
 MAX_STEPS = 3
 
 RESEARCH_PROMPT = """You identify which company sent a sales inquiry to an AI automation agency.
@@ -59,6 +55,9 @@ def run_search_tool(raw_arguments: str) -> str:
 
 
 def run_agent(lead: LeadInput) -> str | None:
+    if llm_mode() == "fake":
+        return fake_agent_reply(lead)
+    client = get_client()
     messages = [
         {"role": "system", "content": RESEARCH_PROMPT},
         {"role": "user", "content": f"Sender: {lead.name} <{lead.email}>\n\nMessage:\n{lead.message}"},

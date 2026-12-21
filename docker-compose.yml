@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DB_PATH: /app/data/leadflow.sqlite
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - leadflow-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  leadflow-data:

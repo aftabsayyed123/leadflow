@@ -2,14 +2,19 @@
 
 LeadFlow reads an inbound sales lead (name, email, free-text message), works out who the lead is and how serious they are, and returns a **score (0–100), a tier (hot / warm / cold) and the reasons behind it**.
 
-It's built with **LangGraph, the OpenAI API and Pydantic**, with plain-code scoring, a researcher agent that calls tools, and a prompt-injection guardrail.
+Hot leads get an AI-drafted reply that a **human approves, edits or rejects** before anything is sent; approved and warm leads go to the **CRM** (Zoho via an n8n webhook).
+
+It's built with **LangGraph, the OpenAI API, Pydantic and FastAPI**, with plain-code scoring, a researcher agent that calls tools, a prompt-injection guardrail, a durable approval step, Docker and CI.
 
 ## How it works
 
 ```
-START → guard ─┬─ injection detected → flag → END            (cold, human review, 0 AI calls)
-               └─ clean ─┬─ extract  (AI: message → structured facts) ─┐
-                         └─ research (domain lookup, else AI agent)  ─┴─► score (plain code) → END
+START → guard ─┬─ injection detected → flag → END              (cold, human review, 0 AI calls)
+               └─ clean ─┬─ extract  (AI: message → facts) ─┐
+                         └─ research (domain, else agent)  ─┴─► score (plain code)
+                                                                   ├─ hot  → write (AI draft + checks) → approval ⏸ → crm → END
+                                                                   ├─ warm → nurture (CRM, no email) → END
+                                                                   └─ cold → END
 ```
 
 | Step | What it does | AI? |
@@ -18,6 +23,9 @@ START → guard ─┬─ injection detected → flag → END            (cold, 
 | **extract** | Turns the message into typed facts: budget, currency, timeline, team size, decision maker, spam | Yes (JSON mode, validated by Pydantic) |
 | **research** | Finds the company: email domain → database first; for Gmail and similar addresses, an agent searches the company DB with tools | Only when needed |
 | **score** | BANT-style points (budget, authority, need/team, timeline, email), currency conversion, hot ≥ 70, warm ≥ 40 | No |
+| **write** | Drafts a short reply from the extracted facts only; code then checks it for promises ("guarantee", "100%") and links | Yes |
+| **approval** | Pauses with LangGraph `interrupt()`; the state is saved in SQLite, so a pending approval survives restarts | Human |
+| **crm / nurture** | POSTs to an n8n webhook (timeout, secret header); on failure keeps a local copy so no lead is lost | No |
 
 `extract` and `research` run **in parallel** (LangGraph fan-out / fan-in). Every result carries a `trace` showing which steps ran.
 
@@ -28,10 +36,28 @@ START → guard ─┬─ injection detected → flag → END            (cold, 
 - **AI chooses, database answers.** The agent can pick a company id, but every fact (size, industry) comes from the database, and the id is validated.
 - **Fail safe.** If extraction fails or a message looks like an injection, the lead goes to **human review** instead of being guessed.
 - **Least privilege.** The research tools return only id/name/industry/country, at most 3 results.
+- **Humans approve anything sent to a customer.** Human input is validated like AI input: anything invalid counts as *reject*, so nothing is sent by mistake.
+- **Paid work before the pause.** The AI draft is written in the node *before* `interrupt()`, because a resumed node re-runs from its top.
+
+## API
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/health` | Status, version, LLM mode |
+| POST | `/leads` | Process a lead → `awaiting_approval`, `nurture`, `needs_review` or `closed` |
+| GET | `/reviews` | Leads waiting for approval |
+| GET | `/reviews/{lead_id}` | Lead, score, reasons and the draft |
+| POST | `/reviews/{lead_id}` | `{"action": "approve" | "edit" | "reject", "subject", "body", "reviewer"}` (409 if not waiting) |
+
+Everything except `/health` needs the `X-API-Key` header. Every response carries an `X-Request-ID`, and each request is logged as JSON with its AI calls, tokens and cost.
+
+## Offline mode
+
+With `LLM_MODE=fake` (or no API key) the three AI steps use deterministic keyword rules from `fake_llm.py`. Tests, CI and demos then run with **no key, no network and no cost**. Set `OPENAI_API_KEY` to use the real model.
 
 ## Results
 
-- **43 unit tests** (`pytest`). They use no network: AI calls are replaced with fakes.
+- **69 tests** (`python -m pytest -q`), all offline. They include API tests, approve / edit / reject flows, invalid human input and restart survival.
 - **Eval set** of 9 realistic leads (`eval_leads.py`): hot, warm, cold, spam, personal email and a prompt-injection attack. **9/9 after adding the guardrail.** The first version scored the injection lead as *hot*, which is exactly why the guardrail exists.
 
 ## Run it
@@ -40,8 +66,10 @@ START → guard ─┬─ injection detected → flag → END            (cold, 
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # add your OPENAI_API_KEY
-python -m pytest -q         # 43 passed
-python eval_leads.py        # runs the 9-lead eval against the real model
+python -m pytest -q         # 69 passed
+python eval_leads.py        # 9-lead eval (real model if a key is set; never touches the CRM)
+uvicorn main:app --reload   # API on http://127.0.0.1:8000/docs
+# or: docker compose up -d --build   → http://127.0.0.1:8001
 ```
 
 ## Files
@@ -49,6 +77,10 @@ python eval_leads.py        # runs the 9-lead eval against the real model
 | File | Purpose |
 |---|---|
 | `pipeline.py` | LangGraph state, nodes and edges; `run_lead()` |
+| `main.py`, `store.py` | FastAPI app, API key, request logging; SQLite lead index |
+| `writer.py` | AI reply draft + deterministic content checks |
+| `crm.py` | n8n/Zoho webhook with fallback outbox |
+| `llm.py`, `fake_llm.py` | Model selection; offline stand-ins |
 | `guardrails.py` | Prompt-injection detection |
 | `extractor.py` | AI extraction into `LeadFacts` |
 | `scoring.py` | Deterministic scoring and tiers |
@@ -57,9 +89,8 @@ python eval_leads.py        # runs the 9-lead eval against the real model
 | `usage.py`, `logging_setup.py` | Token/cost tracking and JSON logging |
 | `data/companies.json` | Sample company database (fictional companies) |
 
-## Roadmap
+## n8n → Zoho CRM
 
-- Writer agent that drafts a personalised reply
-- Human approval step for hot leads (LangGraph interrupt)
-- CRM sync (Zoho via n8n)
-- FastAPI endpoint, Docker, CI and cloud deployment
+Create an n8n workflow: **Webhook** (POST, Header Auth on `X-Webhook-Secret`) → **Switch** on `stage` →
+`contacted`: **Zoho CRM: Create Lead** (name, email, company, description = reasons) + **Gmail: Send** (`reply.subject`, `reply.body`) ·
+`nurture`: **Zoho CRM: Create Lead** with status *Nurture*. Put the webhook URL and secret in `.env` as `CRM_WEBHOOK_URL` and `CRM_WEBHOOK_SECRET`.

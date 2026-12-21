@@ -1,16 +1,11 @@
 import json
-import os
 
-from dotenv import load_dotenv
-from openai import OpenAI
 from pydantic import ValidationError
 
+from fake_llm import fake_extract
+from llm import MODEL, get_client, llm_mode
 from models import LeadFacts, LeadInput
 from usage import log_usage
-
-load_dotenv()
-client = OpenAI()
-MODEL = os.getenv("MODEL", "gpt-4o-mini")
 
 EXTRACT_PROMPT = """You extract facts from an inquiry sent to an AI automation agency.
 Return ONLY a JSON object with exactly these keys:
@@ -52,7 +47,9 @@ def parse_facts(raw: str | None) -> LeadFacts | None:
 
 
 def extract_facts(lead: LeadInput) -> LeadFacts | None:
-    response = client.chat.completions.create(
+    if llm_mode() == "fake":
+        return fake_extract(lead)
+    response = get_client().chat.completions.create(
         model=MODEL,
         temperature=0,
         response_format={"type": "json_object"},

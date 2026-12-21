@@ -1,8 +1,15 @@
 import json
+import os
+import tempfile
 from pathlib import Path
 
+import crm
 from models import LeadInput
 from pipeline import run_lead
+
+# An eval must never touch the real CRM: send everything to a throwaway file instead.
+os.environ.pop("CRM_WEBHOOK_URL", None)
+crm.OUTBOX = Path(tempfile.mkdtemp()) / "eval_outbox.jsonl"
 
 CASES = json.loads(Path("sample_leads.json").read_text(encoding="utf-8"))
 

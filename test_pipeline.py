@@ -17,7 +17,7 @@ def test_extract_and_research_both_finish_before_scoring(monkeypatch):
     result = pl.run_lead(LEAD)
     assert result["trace"][0] == "guard"
     assert set(result["trace"][1:3]) == {"extract", "research"}
-    assert result["trace"][3:] == ["score"]
+    assert result["trace"][3] == "score"
 
 
 def test_research_fills_a_missing_team_size(monkeypatch):
@@ -52,3 +52,8 @@ def test_injection_is_stopped_before_any_ai_call(monkeypatch):
     assert result["trace"] == ["guard", "flag"]
     assert result["qualification"]["tier"] == "cold"
     assert result["needs_review"] is True
+
+
+def test_database_company_name_beats_the_extracted_one(monkeypatch):
+    fake_steps(monkeypatch, LeadFacts(company="Operations"), Research(company=BRIGHTCART, method="domain"))
+    assert pl.run_lead(LEAD)["facts"]["company"] == "Brightcart"
