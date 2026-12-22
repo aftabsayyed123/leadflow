@@ -234,7 +234,10 @@ def show_n8n(d: Director, workflow_id: str | None):
         except Exception:
             pass
     try:                                              # newest first: [0] = the warm lead, [1] = the approved hot lead
-        d.page.locator("[data-test-id='execution-list-item']").nth(1).click(timeout=5_000)
+        second = d.page.get_by_text("Succeeded in").nth(1)
+        box = second.bounding_box(timeout=5_000)
+        d.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, steps=25)
+        second.click(timeout=5_000)
         d.wait(3.0)
     except Exception:
         pass
