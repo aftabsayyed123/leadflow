@@ -226,9 +226,21 @@ def show_n8n(d: Director, workflow_id: str | None):
     if not signed_in(d.page):
         print("  ! n8n wants a sign-in; skipped that scene (run --setup)")
         return
-    d.scene("n8n ran the workflow: webhook → Zoho CRM → Gmail, all green",
+    d.page.keyboard.press("Escape")                 # closes n8n's "Production Checklist" pop-up if it's open
+    for close in ("[data-test-id='production-checklist'] button[aria-label='Close']", "button[aria-label='Close']"):
+        try:
+            d.page.locator(close).first.click(timeout=1_500)
+            break
+        except Exception:
+            pass
+    try:                                              # newest first: [0] = the warm lead, [1] = the approved hot lead
+        d.page.locator("[data-test-id='execution-list-item']").nth(1).click(timeout=5_000)
+        d.wait(3.0)
+    except Exception:
+        pass
+    d.scene("n8n: the approved lead → Zoho CRM → Gmail, every step green",
             "Behind the scenes, n8n received the approved lead, created it in Zoho CRM and sent the email.")
-    d.wait(4.0)
+    d.wait(4.5)
 
 
 def show_zoho(d: Director):
@@ -236,14 +248,19 @@ def show_zoho(d: Director):
     if not signed_in(d.page):
         print("  ! Zoho wants a sign-in; skipped that scene (run --setup)")
         return
-    d.scene("Zoho CRM: both new leads, hot one 'Contacted', warm one 'Not Contacted'",
+    d.scene("Zoho CRM: both new leads arrived, Lead Source = LeadFlow",
             "Here they are in Zoho CRM: Martina as contacted, and Tom saved for nurturing.")
     d.wait(3.0)
     try:
         d.click(f"a:has-text('{HOT['name']}'), span:has-text('{HOT['name']}')")
         d.wait(4.0)
-        d.scene("Score and reasons are saved on the lead, so sales sees why it's hot",
-                "The score and the reasons travel with the lead, so the sales team knows why it's hot.")
+        d.scene("Lead Status 'Contacted', and the score and reasons are saved on the lead",
+                "It's marked contacted, and the score and the reasons travel with the lead, so sales knows why it's hot.")
+        d.wait(2.5)
+        try:
+            d.page.get_by_text("Description Information").first.scroll_into_view_if_needed(timeout=4_000)
+        except Exception:
+            d.page.mouse.wheel(0, 900)
         d.wait(4.0)
     except PlaywrightTimeout:
         d.wait(2.0)
