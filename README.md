@@ -2,6 +2,8 @@
 
 LeadFlow reads an inbound sales lead (name, email, free-text message), works out who the lead is and how serious they are, and returns a **score (0–100), a tier (hot / warm / cold) and the reasons behind it**.
 
+**▶ [Watch the 2:51 demo video](docs/video/leadflow_demo.mp4)**: recorded on real runs, with captions.
+
 Hot leads get an AI-drafted reply that a **human approves, edits or rejects** before anything is sent; approved and warm leads go to the **CRM** (Zoho via an n8n webhook).
 
 It's built with **LangGraph, the OpenAI API, Pydantic and FastAPI**, with plain-code scoring, a researcher agent that calls tools, a prompt-injection guardrail, a durable approval step, Docker and CI.
