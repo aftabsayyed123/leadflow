@@ -7,3 +7,5 @@ __pycache__/
 data/leads.csv
 data/*.sqlite*
 data/crm_outbox.jsonl
+demo/.chrome-profile/
+demo/output/

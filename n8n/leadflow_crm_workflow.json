@@ -1,12 +1,12 @@
 {
-  "name": "LeadFlow \u2192 Zoho CRM + Gmail",
+  "name": "LeadFlow → Zoho CRM + Gmail",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "leadflow-crm",
         "authentication": "headerAuth",
-        "responseMode": "onReceived",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "6b16f8ec-f386-485d-a9a7-80e5cdf5d995",
@@ -43,14 +43,14 @@
         "resource": "lead",
         "operation": "create",
         "lastName": "={{ $json.body.name.split(' ').slice(1).join(' ') || $json.body.name }}",
-        "company": "={{ $json.body.company || 'Unknown' }}",
         "additionalFields": {
           "First_Name": "={{ $json.body.name.split(' ')[0] }}",
           "Email": "={{ $json.body.email }}",
           "Description": "={{ 'LeadFlow score ' + $json.body.score + ' (' + $json.body.tier + ')\\n' + $json.body.reasons.join('\\n') }}",
           "Lead_Status": "Contacted",
           "Lead_Source": "LeadFlow"
-        }
+        },
+        "Company": "={{ $json.body.company || 'Unknown' }}"
       },
       "id": "eb9e878a-7787-4157-8dc2-56e61a2a6cf8",
       "name": "Zoho: create lead (contacted)",
@@ -85,14 +85,14 @@
         "resource": "lead",
         "operation": "create",
         "lastName": "={{ $json.body.name.split(' ').slice(1).join(' ') || $json.body.name }}",
-        "company": "={{ $json.body.company || 'Unknown' }}",
         "additionalFields": {
           "First_Name": "={{ $json.body.name.split(' ')[0] }}",
           "Email": "={{ $json.body.email }}",
           "Description": "={{ 'LeadFlow score ' + $json.body.score + ' (' + $json.body.tier + ')\\n' + $json.body.reasons.join('\\n') }}",
           "Lead_Status": "Not Contacted",
           "Lead_Source": "LeadFlow"
-        }
+        },
+        "Company": "={{ $json.body.company || 'Unknown' }}"
       },
       "id": "c25cd611-07e8-4dee-adca-4936bde5d2e5",
       "name": "Zoho: create lead (nurture)",

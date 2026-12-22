@@ -29,7 +29,8 @@ def send_to_crm(payload: dict) -> str:
         _append_outbox(payload)
         return "outbox"
     try:
-        response = httpx.post(url, json=payload, timeout=5,
+        # n8n answers only after Zoho CRM and Gmail have finished, so allow it time; an error there comes back as 5xx
+        response = httpx.post(url, json=payload, timeout=30,
                               headers={"X-Webhook-Secret": os.getenv("CRM_WEBHOOK_SECRET", "")})
         response.raise_for_status()
         return "webhook"

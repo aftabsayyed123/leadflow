@@ -105,7 +105,7 @@ def test_crm_webhook_success(monkeypatch):
     monkeypatch.setattr(crm.httpx, "post", ok_post)
     assert crm.send_to_crm({"lead_id": "x"}) == "webhook"
     assert seen["headers"]["X-Webhook-Secret"] == "s3cret"
-    assert seen["timeout"] == 5
+    assert seen["timeout"] == 30
 
 
 def test_demo_emails_go_to_the_test_recipient(monkeypatch):

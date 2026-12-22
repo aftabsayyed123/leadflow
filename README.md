@@ -111,3 +111,17 @@ curl https://<host>/leadflow/health
    Hot leads wait in **Waiting for your approval**; **Approve & send** → Zoho lead *Contacted* + Gmail reply.
    Warm leads → Zoho lead *Not Contacted* (nurture), no email.
 
+
+## Record the demo video (automatic)
+`demo/record_demo.py` drives your installed Chrome through the whole flow and saves an MP4 with captions:
+new hot lead → score and reasons → AI draft → **human approval** → warm lead to nurture → prompt-injection attempt →
+n8n executions → the leads in **Zoho CRM** → the email in **Gmail**. You add the voice-over (each scene has a `SAY:` line).
+
+```bash
+pip install playwright imageio-ffmpeg
+python demo/record_demo.py --setup     # once: sign in to n8n, Zoho CRM and Gmail in the window that opens, press Enter
+python demo/record_demo.py             # → demo/output/leadflow_demo.mp4 + demo/output/timeline.txt
+```
+Options: `--pace 1.5` (slower, more room to talk), `--workflow-id <n8n id>` (opens that workflow's Executions tab).
+It creates real Zoho leads and sends one real email, always to `EMAIL_TEST_RECIPIENT`.
+The n8n webhook replies only after Zoho and Gmail finish, so the UI shows a failure if either step fails.

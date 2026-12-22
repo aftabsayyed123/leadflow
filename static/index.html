@@ -167,7 +167,7 @@ async function decide(leadId, action) {
   try {
     const r = await api(`reviews/${leadId}`, { method: "POST", body: JSON.stringify(body) });
     $("decideStatus").textContent = r.status === "contacted"
-      ? (r.crm === "webhook" ? "Sent to n8n → Zoho CRM + Gmail ✓" : r.crm === "failed" ? "n8n unreachable: saved locally" : "Approved (no CRM webhook set: saved locally)")
+      ? (r.crm === "webhook" ? "Sent to n8n → Zoho CRM + Gmail ✓" : r.crm === "failed" ? "CRM/email step failed (check n8n): saved locally, nothing lost" : "Approved (no CRM webhook set: saved locally)")
       : "Rejected: nothing sent";
     refresh();
   } catch (e) { $("decideStatus").textContent = e.message; }
