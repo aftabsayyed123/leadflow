@@ -1,4 +1,5 @@
 import operator
+import os
 import uuid
 from typing import Annotated, TypedDict
 
@@ -154,6 +155,7 @@ def crm_node(state: LeadState) -> dict:
         "tier": state["qualification"]["tier"],
         "reasons": state["qualification"]["reasons"],
         "reply": email,
+        "send_to": os.getenv("EMAIL_TEST_RECIPIENT") or lead["email"],     # demos: send to yourself, not the lead
         "approved_by": decision.get("reviewer", ""),
     })
     return {"crm": result, "trace": ["crm"]}

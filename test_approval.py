@@ -106,3 +106,11 @@ def test_crm_webhook_success(monkeypatch):
     assert crm.send_to_crm({"lead_id": "x"}) == "webhook"
     assert seen["headers"]["X-Webhook-Secret"] == "s3cret"
     assert seen["timeout"] == 5
+
+
+def test_demo_emails_go_to_the_test_recipient(monkeypatch):
+    monkeypatch.setenv("EMAIL_TEST_RECIPIENT", "me@example.com")
+    graph, _ = start(HOT, "hot-5")
+    graph.invoke(Command(resume={"action": "approve"}), config("hot-5"))
+    row = outbox_rows()[0]
+    assert row["send_to"] == "me@example.com" and row["email"] == HOT.email   # CRM keeps the real lead email

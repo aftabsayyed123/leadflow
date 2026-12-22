@@ -1,0 +1,153 @@
+{
+  "name": "LeadFlow \u2192 Zoho CRM + Gmail",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leadflow-crm",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "6b16f8ec-f386-485d-a9a7-80e5cdf5d995",
+      "name": "LeadFlow webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.stage }}",
+              "value2": "contacted"
+            }
+          ]
+        }
+      },
+      "id": "803dbc4f-e272-4aae-8191-bd08e7d2348f",
+      "name": "Approved hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "create",
+        "lastName": "={{ $json.body.name.split(' ').slice(1).join(' ') || $json.body.name }}",
+        "company": "={{ $json.body.company || 'Unknown' }}",
+        "additionalFields": {
+          "First_Name": "={{ $json.body.name.split(' ')[0] }}",
+          "Email": "={{ $json.body.email }}",
+          "Description": "={{ 'LeadFlow score ' + $json.body.score + ' (' + $json.body.tier + ')\\n' + $json.body.reasons.join('\\n') }}",
+          "Lead_Status": "Contacted",
+          "Lead_Source": "LeadFlow"
+        }
+      },
+      "id": "eb9e878a-7787-4157-8dc2-56e61a2a6cf8",
+      "name": "Zoho: create lead (contacted)",
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        540,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('LeadFlow webhook').item.json.body.send_to }}",
+        "subject": "={{ $('LeadFlow webhook').item.json.body.reply.subject }}",
+        "emailType": "text",
+        "message": "={{ $('LeadFlow webhook').item.json.body.reply.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ef013ba2-82d0-464e-a976-107f462a3e57",
+      "name": "Gmail: send approved reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        820,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "create",
+        "lastName": "={{ $json.body.name.split(' ').slice(1).join(' ') || $json.body.name }}",
+        "company": "={{ $json.body.company || 'Unknown' }}",
+        "additionalFields": {
+          "First_Name": "={{ $json.body.name.split(' ')[0] }}",
+          "Email": "={{ $json.body.email }}",
+          "Description": "={{ 'LeadFlow score ' + $json.body.score + ' (' + $json.body.tier + ')\\n' + $json.body.reasons.join('\\n') }}",
+          "Lead_Status": "Not Contacted",
+          "Lead_Source": "LeadFlow"
+        }
+      },
+      "id": "c25cd611-07e8-4dee-adca-4936bde5d2e5",
+      "name": "Zoho: create lead (nurture)",
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        540,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "LeadFlow webhook": {
+      "main": [
+        [
+          {
+            "node": "Approved hot lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved hot lead?": {
+      "main": [
+        [
+          {
+            "node": "Zoho: create lead (contacted)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zoho: create lead (nurture)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zoho: create lead (contacted)": {
+      "main": [
+        [
+          {
+            "node": "Gmail: send approved reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -45,6 +45,10 @@ class LeadStore:
         row = self.conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
         return dict(row) if row else None
 
+    def recent(self, limit: int = 30) -> list[dict]:
+        rows = self.conn.execute("SELECT * FROM leads ORDER BY updated_at DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
     def by_status(self, status: str, limit: int = 50) -> list[dict]:
         rows = self.conn.execute(
             "SELECT * FROM leads WHERE status = ? ORDER BY created_at LIMIT ?", (status, limit)).fetchall()

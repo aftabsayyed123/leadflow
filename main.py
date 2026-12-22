@@ -10,7 +10,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi import Path as PathParam
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel, Field
@@ -103,7 +103,7 @@ def summary(lead_id: str, result: dict, status: str) -> dict:
 
 @app.get("/", include_in_schema=False)
 def home():
-    return RedirectResponse(f"{ROOT_PATH}/docs")
+    return RedirectResponse(f"{ROOT_PATH}/ui")
 
 
 @app.get("/health")
@@ -120,6 +120,16 @@ def create_lead(lead: LeadInput, request: Request):
     request.app.state.store.save(lead_id, lead.name, lead.email, qualification.get("tier"), qualification.get("score"), status)
     logger.info("lead_processed", extra={"lead_id": lead_id, "status": status, "tier": qualification.get("tier")})
     return summary(lead_id, result, status)
+
+
+@app.get("/leads", dependencies=[Depends(verify_api_key)])
+def recent_leads(request: Request):
+    return {"leads": request.app.state.store.recent()}
+
+
+@app.get("/ui", include_in_schema=False)
+def ui():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/reviews", dependencies=[Depends(verify_api_key)])

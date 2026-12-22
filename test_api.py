@@ -72,3 +72,12 @@ def test_flagged_lead_needs_review(client):
 def test_unknown_or_malformed_ids(client):
     assert client.get("/reviews/not-a-uuid", headers=KEY).status_code == 422
     assert client.get("/reviews/00000000-0000-0000-0000-000000000000", headers=KEY).status_code == 404
+
+
+def test_ui_and_recent_leads(client):
+    assert "LeadFlow" in client.get("/ui").text
+    assert client.get("/", follow_redirects=False).headers["location"].endswith("/ui")
+    client.post("/leads", json=HOT, headers=KEY)
+    leads = client.get("/leads", headers=KEY).json()["leads"]
+    assert leads[0]["email"] == HOT["email"] and leads[0]["status"] == "awaiting_approval"
+    assert client.get("/leads").status_code == 401
