@@ -101,8 +101,13 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 curl https://<host>/leadflow/health
 ```
 
-## n8n → Zoho CRM
+## End-to-end demo: web UI → LeadFlow → n8n → Zoho CRM + Gmail
 
-Create an n8n workflow: **Webhook** (POST, Header Auth on `X-Webhook-Secret`) → **Switch** on `stage` →
-`contacted`: **Zoho CRM: Create Lead** (name, email, company, description = reasons) + **Gmail: Send** (`reply.subject`, `reply.body`) ·
-`nurture`: **Zoho CRM: Create Lead** with status *Nurture*. Put the webhook URL and secret in `.env` as `CRM_WEBHOOK_URL` and `CRM_WEBHOOK_SECRET`.
+1. **n8n:** import `n8n/leadflow_crm_workflow.json`. Create a **Header Auth** credential (name `X-Webhook-Secret`,
+   value = your secret) on the webhook node, pick your **Zoho CRM** and **Gmail** credentials on their nodes, and **activate** it.
+2. **LeadFlow `.env`:** `CRM_WEBHOOK_URL=http://localhost:5678/webhook/leadflow-crm`, the same `CRM_WEBHOOK_SECRET`,
+   and `EMAIL_TEST_RECIPIENT=<your email>` so demo replies come to you, not to strangers.
+3. `uvicorn main:app` → open `http://127.0.0.1:8000/ui`, enter `LEADFLOW_API_KEY`, submit a lead.
+   Hot leads wait in **Waiting for your approval**; **Approve & send** → Zoho lead *Contacted* + Gmail reply.
+   Warm leads → Zoho lead *Not Contacted* (nurture), no email.
+
