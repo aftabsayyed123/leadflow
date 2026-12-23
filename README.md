@@ -79,7 +79,7 @@ With `LLM_MODE=fake` (or no API key) the three AI steps use deterministic keywor
 
 ## Results
 
-- **69 tests** (`python -m pytest -q`), all offline. They include API tests, approve / edit / reject flows, invalid human input and restart survival.
+- **71 tests** (`python -m pytest -q`), all offline. They include API tests, approve / edit / reject flows, invalid human input and restart survival.
 - **Eval set** of 9 realistic leads (`eval_leads.py`): hot, warm, cold, spam, personal email and a prompt-injection attack. **9/9 after adding the guardrail.** The first version scored the injection lead as *hot*, which is exactly why the guardrail exists.
 
 ## Run it
@@ -88,7 +88,7 @@ With `LLM_MODE=fake` (or no API key) the three AI steps use deterministic keywor
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # add your OPENAI_API_KEY
-python -m pytest -q         # 69 passed
+python -m pytest -q         # 71 passed
 python eval_leads.py        # 9-lead eval (real model if a key is set; never touches the CRM)
 uvicorn main:app --reload   # API on http://127.0.0.1:8000/docs
 # or: docker compose up -d --build   → http://127.0.0.1:8001
